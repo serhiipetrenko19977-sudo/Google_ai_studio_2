@@ -1,0 +1,3084 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>КРОНА — Галерея авторських меблів</title>
+    <meta
+      name="description"
+      content="Інтерактивна 3D-галерея преміальних архітектурних меблів з налаштуванням матеріалів, відтінків та режимів перегляду."
+    />
+    <meta property="og:title" content="КРОНА — Галерея авторських меблів" />
+    <meta
+      property="og:description"
+      content="Інтерактивна 3D-галерея преміальних архітектурних меблів з налаштуванням матеріалів, відтінків та режимів перегляду."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-base: #efe9de;
+        --bg-glow: #dfd3c0;
+        --bg-surface: rgba(247, 243, 236, 0.86);
+        --bg-panel: #f7f3ec;
+        --ink-primary: #1c1917;
+        --ink-secondary: #57534e;
+        --ink-muted: #78716c;
+        --accent: #8c6239;
+        --accent-hover: #704c2a;
+        --hairline: rgba(28, 25, 23, 0.1);
+        --hairline-strong: rgba(28, 25, 23, 0.22);
+        --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+        --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-base);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* Dynamic atmospheric backdrop */
+      .atmosphere-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+        background: radial-gradient(
+          110% 90% at 50% 34%,
+          var(--bg-glow) 0%,
+          var(--bg-base) 58%,
+          #e3dacb 100%
+        );
+        transition: background 700ms var(--ease-architectural);
+      }
+
+      .atmosphere-light {
+        position: absolute;
+        width: 72vw;
+        height: 72vw;
+        max-width: 980px;
+        max-height: 980px;
+        top: 50%;
+        left: 50%;
+        transform: translate3d(-50%, -58%, 0);
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 252, 246, 0.72) 0%,
+          rgba(255, 248, 238, 0.24) 45%,
+          transparent 72%
+        );
+        filter: blur(28px);
+        will-change: transform;
+      }
+
+      .atmosphere-grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.032;
+        background-image: radial-gradient(#1c1917 0.7px, transparent 0.7px);
+        background-size: 18px 18px;
+      }
+
+      /* Fullscreen layout shell */
+      .app-shell {
+        position: relative;
+        z-index: 1;
+        height: 100dvh;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      /* Top Bar Contract: 3 clean zones, single line */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        height: 64px;
+        padding: 0 40px;
+        border-bottom: 1px solid var(--hairline);
+        background: rgba(239, 233, 222, 0.65);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        flex-shrink: 0;
+        z-index: 20;
+      }
+
+      .brand-wordmark {
+        font-family: var(--font-display);
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        color: var(--ink-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        background: none;
+        border: none;
+        padding: 4px 0;
+        cursor: pointer;
+      }
+
+      .topbar-nav {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .nav-link {
+        position: relative;
+        background: none;
+        border: none;
+        padding: 8px 2px;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+        color: var(--ink-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 180ms ease;
+      }
+
+      .nav-link::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 4px;
+        height: 1px;
+        background: var(--ink-primary);
+        transform: scaleX(0);
+        transform-origin: center;
+        transition: transform 200ms var(--ease-architectural);
+      }
+
+      .nav-link:hover,
+      .nav-link.is-active {
+        color: var(--ink-primary);
+      }
+
+      .nav-link:hover::after,
+      .nav-link.is-active::after {
+        transform: scaleX(1);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .cart-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+        padding: 8px 18px;
+        background: var(--ink-primary);
+        color: #f7f3ec;
+        border: 1px solid var(--ink-primary);
+        border-radius: 6px;
+        font-family: var(--font-sans);
+        font-size: 0.84rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 180ms ease, transform 180ms ease;
+      }
+
+      .cart-trigger:hover {
+        background: #2e2925;
+      }
+
+      .cart-trigger:active {
+        transform: scale(0.98);
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mobile-menu-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      /* Focus rings */
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* Center Stage Workspace */
+      .stage-workspace {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 40px 8px;
+      }
+
+      .stage-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 1320px;
+        margin-bottom: 10px;
+        position: relative;
+        z-index: 12;
+      }
+
+      /* Viewing modes segmented control */
+      .mode-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: rgba(255, 252, 246, 0.56);
+        border: 1px solid var(--hairline);
+        border-radius: 8px;
+        backdrop-filter: blur(8px);
+      }
+
+      .mode-tab {
+        min-height: 34px;
+        padding: 6px 16px;
+        border: none;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.82rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .mode-tab:hover {
+        color: var(--ink-primary);
+      }
+
+      .mode-tab[aria-selected='true'] {
+        background: var(--bg-panel);
+        color: var(--ink-primary);
+        box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
+      }
+
+      /* 3D Carousel Container */
+      .carousel-viewport {
+        position: relative;
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 260px;
+        max-height: 500px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        perspective: 1700px;
+        user-select: none;
+        touch-action: pan-y;
+      }
+
+      .carousel-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .carousel-card {
+        position: absolute;
+        width: min(48vw, 600px);
+        max-height: 92%;
+        aspect-ratio: 4 / 3;
+        border-radius: 14px;
+        background: #eae3d6;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+        box-shadow: 0 28px 60px -18px rgba(28, 25, 23, 0.22);
+        overflow: hidden;
+        will-change: transform, opacity;
+        transform-origin: center center;
+        cursor: pointer;
+        transition: box-shadow 300ms ease, border-color 300ms ease;
+      }
+
+      .carousel-card.is-center {
+        cursor: grab;
+        border-color: rgba(28, 25, 23, 0.14);
+        box-shadow:
+          0 36px 76px -22px rgba(28, 25, 23, 0.28),
+          0 8px 24px -8px rgba(28, 25, 23, 0.1);
+      }
+
+      .carousel-card.is-center:active {
+        cursor: grabbing;
+      }
+
+      .card-stage {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #eae3d6;
+      }
+
+      /* Interior mode architectural environment overlay */
+      .interior-backdrop {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 420ms var(--ease-architectural);
+        z-index: 1;
+      }
+
+      .carousel-card.is-center[data-mode='interior'] .interior-backdrop {
+        opacity: 1;
+      }
+
+      .interior-wall {
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(220, 209, 193, 0.55) 0%, rgba(235, 227, 214, 0.2) 70%, rgba(196, 181, 160, 0.52) 100%);
+      }
+
+      .interior-light-shafts {
+        position: absolute;
+        inset: -15%;
+        background: repeating-linear-gradient(
+          118deg,
+          rgba(255, 250, 240, 0.28) 0px,
+          rgba(255, 250, 240, 0.28) 44px,
+          rgba(42, 34, 26, 0.08) 44px,
+          rgba(42, 34, 26, 0.08) 92px
+        );
+        filter: blur(8px);
+        transform: translate3d(0, 0, 0);
+      }
+
+      .interior-molding {
+        position: absolute;
+        left: 6%;
+        right: 6%;
+        top: 8%;
+        bottom: 24%;
+        border: 1px solid rgba(28, 25, 23, 0.08);
+      }
+
+      .interior-floor-line {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 18%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(28, 25, 23, 0.18), transparent);
+      }
+
+      .interior-room-tint {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 62%, var(--piece-room-glow, rgba(196, 169, 134, 0.22)), transparent 68%);
+      }
+
+      /* Product Media Container: guarantees zero cropping via object-fit: contain */
+      .media-transform-layer {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 420ms var(--ease-architectural);
+        will-change: transform;
+      }
+
+      .carousel-card.is-center[data-mode='interior'] .media-transform-layer {
+        mix-blend-mode: multiply;
+      }
+
+      .product-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        pointer-events: none;
+        transition: filter 360ms ease;
+      }
+
+      .product-svg-stage {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: filter 360ms ease;
+      }
+
+      .product-fallback {
+        position: absolute;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background: linear-gradient(145deg, #efe8dc, #ded4c3);
+        color: var(--ink-secondary);
+        padding: 24px;
+        text-align: center;
+      }
+
+      .product-fallback.is-visible {
+        display: flex;
+      }
+
+      /* Finish color tint overlay */
+      .finish-tint-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        opacity: 0;
+        mix-blend-mode: color;
+        transition: opacity 320ms ease, background-color 320ms ease;
+      }
+
+      /* Details Mode Grid & Callout Pins */
+      .details-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 260ms ease;
+      }
+
+      .carousel-card.is-center[data-mode='details'] .details-overlay {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .details-grid-lines {
+        position: absolute;
+        inset: 16px;
+        border: 1px dashed rgba(28, 25, 23, 0.16);
+        pointer-events: none;
+      }
+
+      .details-dimensions-bar {
+        position: absolute;
+        left: 16px;
+        bottom: 16px;
+        background: rgba(247, 243, 236, 0.92);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        padding: 7px 12px;
+        font-size: 0.75rem;
+        color: var(--ink-primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+
+      .detail-pin {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1.5px solid #f7f3ec;
+        background: rgba(28, 25, 23, 0.88);
+        color: #f7f3ec;
+        font-family: var(--font-sans);
+        font-size: 0.72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(28, 25, 23, 0.28);
+        transition: transform 180ms ease, background-color 180ms ease;
+      }
+
+      .detail-pin:hover,
+      .detail-pin[aria-expanded='true'] {
+        transform: translate(-50%, -50%) scale(1.14);
+        background: var(--accent);
+      }
+
+      .detail-callout-card {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        width: min(260px, 78%);
+        background: rgba(247, 243, 236, 0.95);
+        backdrop-filter: blur(10px);
+        border: 1px solid var(--hairline-strong);
+        border-radius: 8px;
+        padding: 12px 14px;
+        box-shadow: 0 12px 28px rgba(28, 25, 23, 0.14);
+        pointer-events: auto;
+      }
+
+      .detail-callout-title {
+        margin: 0 0 4px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .detail-callout-desc {
+        margin: 0;
+        font-size: 0.76rem;
+        line-height: 1.45;
+        color: var(--ink-secondary);
+      }
+
+      /* Carousel Navigation Arrows & Index Dots */
+      .carousel-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 15;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 1px solid var(--hairline-strong);
+        background: rgba(247, 243, 236, 0.86);
+        backdrop-filter: blur(8px);
+        color: var(--ink-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 180ms ease, transform 180ms ease, border-color 180ms ease;
+      }
+
+      .carousel-arrow:hover {
+        background: var(--bg-panel);
+        border-color: var(--ink-primary);
+      }
+
+      .carousel-arrow:active {
+        transform: translateY(-50%) scale(0.95);
+      }
+
+      .carousel-arrow.prev {
+        left: 16px;
+      }
+
+      .carousel-arrow.next {
+        right: 16px;
+      }
+
+      .carousel-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 8px;
+        z-index: 12;
+      }
+
+      .carousel-dot-btn {
+        min-width: 34px;
+        height: 28px;
+        padding: 0 6px;
+        border: none;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-sans);
+        font-size: 0.74rem;
+        font-weight: 600;
+        cursor: pointer;
+        position: relative;
+        transition: color 180ms ease;
+      }
+
+      .carousel-dot-btn::after {
+        content: '';
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        bottom: 2px;
+        height: 1.5px;
+        background: var(--ink-primary);
+        transform: scaleX(0);
+        transition: transform 220ms var(--ease-architectural);
+      }
+
+      .carousel-dot-btn[aria-current='true'] {
+        color: var(--ink-primary);
+      }
+
+      .carousel-dot-btn[aria-current='true']::after {
+        transform: scaleX(1);
+      }
+
+      /* Bottom Architectural Customizer Dock */
+      .bottom-dock {
+        flex-shrink: 0;
+        padding: 16px 40px 22px;
+        border-top: 1px solid var(--hairline);
+        background: rgba(244, 239, 230, 0.74);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        z-index: 15;
+      }
+
+      .dock-grid {
+        max-width: 1360px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: minmax(280px, 1.2fr) minmax(320px, 1.25fr) auto;
+        gap: 32px;
+        align-items: end;
+      }
+
+      .piece-meta-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: var(--ink-secondary);
+        margin-bottom: 4px;
+      }
+
+      .piece-title {
+        margin: 0 0 6px;
+        font-family: var(--font-display);
+        font-size: clamp(2.05rem, 3.2vw, 3.25rem);
+        font-weight: 500;
+        line-height: 1.02;
+        letter-spacing: -0.01em;
+        color: var(--ink-primary);
+        text-wrap: balance;
+      }
+
+      .piece-desc {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.5;
+        color: var(--ink-secondary);
+        max-width: 48ch;
+      }
+
+      /* Customization Controls */
+      .customizer-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .control-label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.76rem;
+        color: var(--ink-secondary);
+      }
+
+      .control-label-title {
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .material-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .material-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+        background: rgba(255, 252, 246, 0.6);
+        color: var(--ink-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 160ms ease;
+      }
+
+      .material-btn:hover {
+        border-color: var(--ink-primary);
+        color: var(--ink-primary);
+      }
+
+      .material-btn[aria-pressed='true'] {
+        background: var(--ink-primary);
+        border-color: var(--ink-primary);
+        color: #f7f3ec;
+      }
+
+      .color-options {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .color-swatch-btn {
+        width: 34px;
+        height: 34px;
+        padding: 3px;
+        border-radius: 50%;
+        border: 1.5px solid transparent;
+        background: transparent;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 160ms ease, border-color 160ms ease;
+      }
+
+      .color-swatch-btn:hover {
+        transform: scale(1.08);
+      }
+
+      .color-swatch-btn[aria-pressed='true'] {
+        border-color: var(--ink-primary);
+      }
+
+      .color-swatch-fill {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 1px solid rgba(28, 25, 23, 0.18);
+      }
+
+      /* Purchase Column */
+      .purchase-col {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 12px;
+      }
+
+      .price-block {
+        text-align: right;
+      }
+
+      .price-value {
+        font-family: var(--font-display);
+        font-size: clamp(1.75rem, 2.3vw, 2.4rem);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ink-primary);
+      }
+
+      .price-subnote {
+        margin-top: 4px;
+        font-size: 0.74rem;
+        color: var(--ink-secondary);
+      }
+
+      .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .fav-btn {
+        min-height: 44px;
+        padding: 10px 14px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+        background: rgba(255, 252, 246, 0.7);
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: 0.84rem;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: all 180ms ease;
+      }
+
+      .fav-btn:hover {
+        border-color: var(--ink-primary);
+        background: var(--bg-panel);
+      }
+
+      .fav-btn[aria-pressed='true'] {
+        border-color: var(--accent);
+        color: var(--accent-hover);
+        background: rgba(140, 98, 57, 0.1);
+      }
+
+      .add-cart-btn {
+        min-height: 44px;
+        padding: 10px 24px;
+        border: 1px solid var(--ink-primary);
+        border-radius: 6px;
+        background: var(--ink-primary);
+        color: #f7f3ec;
+        font-family: var(--font-sans);
+        font-size: 0.86rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 180ms ease, transform 160ms ease;
+      }
+
+      .add-cart-btn:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .add-cart-btn:active {
+        transform: scale(0.98);
+      }
+
+      /* Drawers & Overlays */
+      .drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        background: rgba(28, 25, 23, 0.38);
+        backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 240ms ease;
+      }
+
+      .drawer-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .drawer-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        width: min(460px, 100vw);
+        background: var(--bg-panel);
+        border-left: 1px solid var(--hairline);
+        box-shadow: -24px 0 60px rgba(28, 25, 23, 0.18);
+        transform: translateX(100%);
+        transition: transform 320ms var(--ease-architectural);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .drawer-panel.is-open {
+        transform: translateX(0);
+      }
+
+      .drawer-panel[hidden] {
+        display: none;
+      }
+
+      .drawer-panel.wide {
+        width: min(760px, 100vw);
+      }
+
+      .drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .drawer-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.75rem;
+        font-weight: 500;
+        color: var(--ink-primary);
+      }
+
+      .close-btn {
+        min-width: 40px;
+        min-height: 40px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--ink-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 1.1rem;
+      }
+
+      .close-btn:hover {
+        background: rgba(28, 25, 23, 0.06);
+      }
+
+      .drawer-body {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .drawer-footer {
+        padding: 18px 24px;
+        border-top: 1px solid var(--hairline);
+        background: rgba(239, 233, 222, 0.7);
+      }
+
+      .empty-state {
+        padding: 48px 16px;
+        text-align: center;
+        color: var(--ink-secondary);
+      }
+
+      .empty-state-title {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        color: var(--ink-primary);
+      }
+
+      .empty-state-desc {
+        margin: 0 0 20px;
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      .item-row {
+        display: grid;
+        grid-template-columns: 84px 1fr;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .item-thumb {
+        width: 84px;
+        height: 64px;
+        border-radius: 8px;
+        background: #eae3d6;
+        border: 1px solid var(--hairline);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .item-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      .item-info-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      .item-name {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .item-variant {
+        margin: 4px 0 8px;
+        font-size: 0.78rem;
+        color: var(--ink-secondary);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .variant-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid rgba(28, 25, 23, 0.2);
+        display: inline-block;
+      }
+
+      .item-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+      }
+
+      .qty-btn {
+        width: 34px;
+        height: 34px;
+        border: none;
+        background: transparent;
+        color: var(--ink-primary);
+        font-size: 1rem;
+        cursor: pointer;
+      }
+
+      .qty-btn:hover {
+        background: rgba(28, 25, 23, 0.06);
+      }
+
+      .qty-val {
+        min-width: 28px;
+        text-align: center;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
+
+      .text-action-btn {
+        border: none;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 4px 0;
+      }
+
+      .text-action-btn:hover {
+        color: var(--ink-primary);
+      }
+
+      /* Collection Index Grid */
+      .collection-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .collection-card {
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        background: rgba(255, 252, 246, 0.65);
+        padding: 12px;
+        text-align: left;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        transition: border-color 180ms ease, transform 180ms ease;
+      }
+
+      .collection-card:hover {
+        border-color: var(--ink-primary);
+        transform: translateY(-2px);
+      }
+
+      .collection-card.is-current {
+        border-color: var(--accent);
+        background: rgba(140, 98, 57, 0.07);
+      }
+
+      .collection-card-media {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 6px;
+        background: #eae3d6;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .collection-card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+
+      /* Checkout form */
+      .checkout-form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 8px;
+        padding-top: 14px;
+        border-top: 1px solid var(--hairline);
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--ink-primary);
+      }
+
+      .field-input {
+        min-height: 40px;
+        padding: 8px 12px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 6px;
+        background: #ffffff;
+        color: var(--ink-primary);
+        font-family: var(--font-sans);
+        font-size: 0.86rem;
+      }
+
+      .field-error {
+        font-size: 0.75rem;
+        color: #991b1b;
+      }
+
+      .order-receipt {
+        padding: 20px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 10px;
+        background: rgba(255, 252, 246, 0.85);
+      }
+
+      /* Toast notification */
+      .toast-container {
+        position: fixed;
+        top: 78px;
+        right: 28px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .toast {
+        padding: 11px 16px;
+        border-radius: 8px;
+        background: var(--ink-primary);
+        color: #f7f3ec;
+        font-size: 0.82rem;
+        font-weight: 500;
+        box-shadow: 0 12px 28px rgba(28, 25, 23, 0.22);
+        opacity: 0;
+        transform: translateY(-8px);
+        transition: opacity 220ms ease, transform 220ms var(--ease-architectural);
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Mobile Navigation Drawer */
+      .mobile-nav-sheet {
+        display: none;
+        position: fixed;
+        top: 56px;
+        left: 0;
+        right: 0;
+        z-index: 35;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--hairline);
+        padding: 16px 20px;
+        flex-direction: column;
+        gap: 8px;
+        box-shadow: 0 16px 32px rgba(28, 25, 23, 0.14);
+      }
+
+      .mobile-nav-sheet.is-open {
+        display: flex;
+      }
+
+      /* Responsive Rules */
+      @media (max-width: 1100px) {
+        .dock-grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 20px;
+        }
+        .purchase-col {
+          grid-column: 1 / -1;
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          padding-top: 8px;
+          border-top: 1px solid var(--hairline);
+        }
+        .price-block {
+          text-align: left;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .app-shell {
+          height: auto;
+          min-height: 100dvh;
+          overflow-y: auto;
+          overflow-x: hidden;
+        }
+        .topbar {
+          position: sticky;
+          top: 0;
+          height: 56px;
+          padding: 0 16px;
+          gap: 12px;
+        }
+        .topbar-nav {
+          display: none;
+        }
+        .mobile-menu-btn {
+          display: inline-flex;
+        }
+        .stage-workspace {
+          padding: 12px 16px 8px;
+          flex: none;
+        }
+        .carousel-viewport {
+          height: 290px;
+          min-height: 260px;
+        }
+        .carousel-card {
+          width: min(82vw, 370px);
+        }
+        .carousel-arrow {
+          width: 40px;
+          height: 40px;
+        }
+        .carousel-arrow.prev {
+          left: 4px;
+        }
+        .carousel-arrow.next {
+          right: 4px;
+        }
+        .bottom-dock {
+          padding: 16px 16px 24px;
+        }
+        .dock-grid {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        .purchase-col {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .action-buttons {
+          width: 100%;
+        }
+        .fav-btn {
+          flex: 1;
+          justify-content: center;
+        }
+        .add-cart-btn {
+          flex: 1.4;
+        }
+        .collection-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="atmosphere-layer" id="atmosphereLayer" aria-hidden="true">
+      <div class="atmosphere-light" id="atmosphereLight"></div>
+      <div class="atmosphere-grain"></div>
+    </div>
+
+    <div class="app-shell" id="appShell">
+      <!-- Top Bar (Strict 3-Zone Contract) -->
+      <header class="topbar">
+        <button
+          type="button"
+          class="brand-wordmark"
+          id="brandResetBtn"
+          aria-label="КРОНА — На головну галерею"
+        >
+          КРОНА
+        </button>
+
+        <nav class="topbar-nav" aria-label="Головна навігація">
+          <button type="button" class="nav-link is-active" data-nav="gallery">
+            Галерея
+          </button>
+          <button type="button" class="nav-link" data-nav="collection">
+            Колекція
+          </button>
+          <button type="button" class="nav-link" data-nav="favorites" id="navFavBtn">
+            Обране
+          </button>
+          <button type="button" class="nav-link" data-nav="atelier">
+            Ательє
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="mobile-menu-btn"
+            id="mobileMenuBtn"
+            aria-expanded="false"
+            aria-controls="mobileNavSheet"
+          >
+            Меню
+          </button>
+          <button
+            type="button"
+            class="cart-trigger"
+            id="cartOpenBtn"
+            aria-label="Відкрити кошик"
+          >
+            <span>Кошик</span>
+            <span class="tabular" id="cartCountBadge">(0)</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Navigation Sheet -->
+      <div class="mobile-nav-sheet" id="mobileNavSheet" role="region" aria-label="Мобільне меню">
+        <button type="button" class="nav-link" data-nav="gallery">Галерея</button>
+        <button type="button" class="nav-link" data-nav="collection">Колекція (7 предметів)</button>
+        <button type="button" class="nav-link" data-nav="favorites" id="mobileFavBtn">Обране</button>
+        <button type="button" class="nav-link" data-nav="atelier">Ательє</button>
+      </div>
+
+      <!-- Center Fullscreen 3D Carousel Stage -->
+      <main class="stage-workspace" id="mainWorkspace">
+        <div class="stage-toolbar">
+          <div class="mode-tabs" role="tablist" aria-label="Режими перегляду">
+            <button
+              type="button"
+              class="mode-tab"
+              role="tab"
+              aria-selected="true"
+              data-mode="studio"
+              title="Чисте студійне освітлення"
+            >
+              Студія
+            </button>
+            <button
+              type="button"
+              class="mode-tab"
+              role="tab"
+              aria-selected="false"
+              data-mode="interior"
+              title="Подача в архітектурному інтер'єрі"
+            >
+              Інтер'єр
+            </button>
+            <button
+              type="button"
+              class="mode-tab"
+              role="tab"
+              aria-selected="false"
+              data-mode="details"
+              title="Наближений перегляд фактур і габаритів"
+            >
+              Деталі
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="carousel-viewport"
+          id="carouselViewport"
+          data-testid="carousel-viewport"
+          aria-roledescription="карусель"
+          aria-label="Інтерактивна 3D-галерея меблів"
+        >
+          <button
+            type="button"
+            class="carousel-arrow prev"
+            id="prevPieceBtn"
+            aria-label="Попередній виріб"
+            title="Попередній виріб"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+
+          <div class="carousel-track" id="carouselTrack"></div>
+
+          <button
+            type="button"
+            class="carousel-arrow next"
+            id="nextPieceBtn"
+            aria-label="Наступний виріб"
+            title="Наступний виріб"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="carousel-dots" id="carouselDots" aria-label="Вибір предмета колекції"></div>
+      </main>
+
+      <!-- Bottom Editorial & Customizer Dock -->
+      <section class="bottom-dock" aria-label="Конфігурація та замовлення виробу">
+        <div class="dock-grid">
+          <div class="identity-col">
+            <div class="piece-meta-line" id="pieceMetaLine"></div>
+            <h1 class="piece-title" id="pieceTitle"></h1>
+            <p class="piece-desc" id="pieceDesc"></p>
+          </div>
+
+          <div class="customizer-col">
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label-title">Матеріал</span>
+                <span id="selectedMaterialLabel"></span>
+              </div>
+              <div class="material-options" id="materialOptions" role="group" aria-label="Вибір матеріалу"></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span class="control-label-title">Відтінок</span>
+                <span id="selectedColorLabel"></span>
+              </div>
+              <div class="color-options" id="colorOptions" role="group" aria-label="Вибір відтінку"></div>
+            </div>
+          </div>
+
+          <div class="purchase-col">
+            <div class="price-block">
+              <div class="price-value tabular" id="piecePrice" data-testid="live-price"></div>
+              <div class="price-subnote" id="pieceLeadTime"></div>
+            </div>
+
+            <div class="action-buttons">
+              <button
+                type="button"
+                class="fav-btn"
+                id="favoriteToggleBtn"
+                aria-pressed="false"
+                title="Зберегти в обране"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                </svg>
+                <span id="favoriteBtnLabel">В обране</span>
+              </button>
+
+              <button type="button" class="add-cart-btn" id="addToCartBtn">
+                Додати до кошика
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Drawer Backdrop -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Collection Index Drawer -->
+    <aside
+      class="drawer-panel wide"
+      id="collectionDrawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="collectionDrawerTitle"
+      hidden
+    >
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="collectionDrawerTitle">Колекція (7 авторських виробів)</h2>
+        <button type="button" class="close-btn" data-close-drawer aria-label="Закрити каталог">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="collection-grid" id="collectionGrid"></div>
+      </div>
+    </aside>
+
+    <!-- Favorites Drawer -->
+    <aside
+      class="drawer-panel"
+      id="favoritesDrawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="favoritesDrawerTitle"
+      hidden
+    >
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="favoritesDrawerTitle">Обрані вироби</h2>
+        <button type="button" class="close-btn" data-close-drawer aria-label="Закрити обране">✕</button>
+      </div>
+      <div class="drawer-body" id="favoritesBody"></div>
+    </aside>
+
+    <!-- Shopping Cart Drawer -->
+    <aside
+      class="drawer-panel"
+      id="cartDrawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cartDrawerTitle"
+      hidden
+    >
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="cartDrawerTitle">Кошик замовлення</h2>
+        <button type="button" class="close-btn" data-close-drawer aria-label="Закрити кошик">✕</button>
+      </div>
+      <div class="drawer-body" id="cartBody"></div>
+      <div class="drawer-footer" id="cartFooter"></div>
+    </aside>
+
+    <!-- Atelier Manifesto Drawer -->
+    <aside
+      class="drawer-panel"
+      id="atelierDrawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="atelierDrawerTitle"
+      hidden
+    >
+      <div class="drawer-header">
+        <h2 class="drawer-title" id="atelierDrawerTitle">Архітектурне ательє КРОНА</h2>
+        <button type="button" class="close-btn" data-close-drawer aria-label="Закрити про ательє">✕</button>
+      </div>
+      <div class="drawer-body">
+        <p style="margin:0; font-family:var(--font-display); font-size:1.45rem; line-height:1.3;">
+          Кожен предмет створюється вручну в майстернях Києва та Львова обмеженими серіями.
+        </p>
+        <p style="margin:0; font-size:0.88rem; line-height:1.65; color:var(--ink-secondary);">
+          Ми поєднуємо витриманий масив українського горіха й дуба, римський травертин, бельгійську вовну альпака та патиновану латунь. Усі з'єднання виконуються за класичною столярною технологією «шип-паз» без видимого металевого кріплення.
+        </p>
+        <div style="border-top:1px solid var(--hairline); padding-top:16px; display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:0.78rem; font-weight:600; color:var(--ink-primary);">Шоурум у Києві</div>
+            <div style="font-size:0.84rem; color:var(--ink-secondary);">вул. Рейтарська, 19 · Щодня з 10:00 до 20:00</div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem; font-weight:600; color:var(--ink-primary);">Індивідуальне проєктування</div>
+            <div style="font-size:0.84rem; color:var(--ink-secondary);">Адаптація габаритів та підбір архівних тканин під ваш інтер'єр за 14 робочих днів.</div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem; font-weight:600; color:var(--ink-primary);">Гарантія та сервіс</div>
+            <div style="font-size:0.84rem; color:var(--ink-secondary);">10 років структурної гарантії, безкоштовна доставка та професійне встановлення по всій Україні.</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        'use strict';
+
+        // 7 Unique Architectural Furniture Pieces (100% Ukrainian Content)
+        const PIECES = [
+          {
+            id: 'skifiya',
+            indexLabel: '01',
+            name: 'Крісло «Скіфія»',
+            category: 'Вітальня',
+            description:
+              'Скульптурний каркас із мореного масиву та глибока посадка з делікатним радіусом спинки для тривалого відпочинку.',
+            basePrice: 54000,
+            dimensions: '84 × 88 × 76 см',
+            weight: '24 кг',
+            leadTime: 'Виготовлення 3–4 тижні',
+            image: '/src/assets/images/furniture_armchair_skifiya_1796919588492.jpg',
+            bgBase: '#EFE9DE',
+            bgGlow: '#DFD2BE',
+            roomGlow: 'rgba(189, 155, 113, 0.25)',
+            materials: [
+              { id: 'boucle', name: 'Букле альпака · Горіх', priceDelta: 0 },
+              { id: 'linen', name: 'Бельгійський льон · Дуб', priceDelta: 6500 },
+              { id: 'nubuck', name: 'Аніліновий нубук · Горіх', priceDelta: 16000 },
+            ],
+            colors: [
+              { id: 'alabaster', name: 'Теплий алебастр', hex: '#EDE6DA', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EFE9DE', bgGlow: '#DFD2BE' },
+              { id: 'sand', name: 'Піщаний камінь', hex: '#D6C5AE', priceDelta: 1500, filterCss: 'sepia(0.14) saturate(1.06) brightness(0.98)', tintOverlay: 'rgba(204, 178, 142, 0.16)', bgBase: '#EDE5D7', bgGlow: '#D8C8B0' },
+              { id: 'olive', name: 'Оливковий сланець', hex: '#8A8974', priceDelta: 2500, filterCss: 'hue-rotate(28deg) saturate(0.85) brightness(0.96)', tintOverlay: 'rgba(122, 128, 102, 0.22)', bgBase: '#E9E8DF', bgGlow: '#D0D0C2' },
+              { id: 'espresso', name: 'Темний еспресо', hex: '#4B3E36', priceDelta: 3500, filterCss: 'contrast(1.06) brightness(0.93) sepia(0.18)', tintOverlay: 'rgba(72, 54, 42, 0.26)', bgBase: '#E7E0D7', bgGlow: '#C9BBAE' },
+            ],
+            callouts: [
+              { x: 35, y: 42, title: 'Подушка з бельгійської альпаки', desc: 'Щільність 680 г/м² з натуральним латексним наповненням та прихованою строчкою.' },
+              { x: 43, y: 63, title: 'Гнутий підлокітник із горіха', desc: 'Виточений із цільного масиву та оброблений натуральним матово-восковим маслом.' },
+              { x: 63, y: 74, title: 'З’єднання «шип-паз»', desc: 'Архітектурна жорсткість конструкції без жодного видимого металевого кріплення.' },
+            ],
+          },
+          {
+            id: 'podillya',
+            indexLabel: '02',
+            name: 'Диван «Поділля»',
+            category: 'Вітальня',
+            description:
+              'Низький радіусний силует на заглибленому дубовому цоколі, що візуально розширює геометрію простору.',
+            basePrice: 148000,
+            dimensions: '276 × 104 × 74 см',
+            weight: '86 кг',
+            leadTime: 'Виготовлення 5–6 тижнів',
+            image: '/src/assets/images/furniture_sofa_podillya_1796919588942.jpg',
+            bgBase: '#ECE5D9',
+            bgGlow: '#D8CCB9',
+            roomGlow: 'rgba(181, 157, 124, 0.26)',
+            materials: [
+              { id: 'belgian-linen', name: 'Щільний льон · Дуб', priceDelta: 0 },
+              { id: 'wool-boucle', name: 'Мериносове букле · Горіх', priceDelta: 18000 },
+              { id: 'cashmere-blend', name: 'Кашеміровий велюр · Ясен', priceDelta: 29000 },
+            ],
+            colors: [
+              { id: 'oat', name: 'Натуральний овес', hex: '#DDD2C0', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#ECE5D9', bgGlow: '#D8CCB9' },
+              { id: 'travertine', name: 'Світлий травертин', hex: '#E9E2D5', priceDelta: 0, filterCss: 'brightness(1.03) saturate(0.92)', tintOverlay: 'rgba(235, 228, 215, 0.14)', bgBase: '#F0EBE2', bgGlow: '#E0D9CC' },
+              { id: 'clay', name: 'Тепла глина', hex: '#B9947A', priceDelta: 4500, filterCss: 'sepia(0.22) saturate(1.12) brightness(0.97)', tintOverlay: 'rgba(176, 128, 98, 0.2)', bgBase: '#ECE1D7', bgGlow: '#D6C0AE' },
+              { id: 'graphite', name: 'Теплий графіт', hex: '#635F5A', priceDelta: 5500, filterCss: 'saturate(0.45) contrast(1.06) brightness(0.94)', tintOverlay: 'rgba(84, 80, 76, 0.25)', bgBase: '#E5E2DD', bgGlow: '#C7C2BA' },
+            ],
+            callouts: [
+              { x: 30, y: 45, title: 'Трикомпонентний наповнювач', desc: 'Поєднання піни високої еластичності та гусячого пуху для м’якої ортопедичної посадки.' },
+              { x: 52, y: 69, title: 'Радіусний цоколь з дуба', desc: 'Монолітна основа з брашованого українського дуба на прихованих опорах.' },
+              { x: 74, y: 50, title: 'Модульна архітектура', desc: 'Секції фіксуються непомітними сталевими замками й допускають дзеркальне складання.' },
+            ],
+          },
+          {
+            id: 'karpaty',
+            indexLabel: '03',
+            name: 'Стіл «Карпати»',
+            category: 'Їдальня',
+            description:
+              'Монументальний обідній стіл на двох канелюрованих колонах зі шліфованого каменю з фаскою по периметру.',
+            basePrice: 112000,
+            dimensions: '240 × 105 × 75 см',
+            weight: '142 кг',
+            leadTime: 'Виготовлення 4–5 тижнів',
+            image: '/src/assets/images/furniture_table_karpaty_1796919588861.jpg',
+            bgBase: '#EAE2D5',
+            bgGlow: '#D5C7B3',
+            roomGlow: 'rgba(190, 166, 134, 0.24)',
+            materials: [
+              { id: 'roman-travertine', name: 'Римський травертин', priceDelta: 0 },
+              { id: 'silver-travertine', name: 'Сріблястий травертин', priceDelta: 14000 },
+              { id: 'smoked-oak-stone', name: 'Травертин · Тонований дуб', priceDelta: -8000 },
+            ],
+            colors: [
+              { id: 'limestone', name: 'Античний вапняк', hex: '#D8C9B4', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EAE2D5', bgGlow: '#D5C7B3' },
+              { id: 'ivory-stone', name: 'Слонова кістка', hex: '#EAE4D8', priceDelta: 2000, filterCss: 'brightness(1.04) saturate(0.85)', tintOverlay: 'rgba(242, 236, 224, 0.16)', bgBase: '#EFEBE2', bgGlow: '#DFD8CA' },
+              { id: 'walnut-stone', name: 'Теплий горіх', hex: '#9D836B', priceDelta: 4000, filterCss: 'sepia(0.24) brightness(0.95)', tintOverlay: 'rgba(148, 118, 92, 0.2)', bgBase: '#E8DDD2', bgGlow: '#CEBCAA' },
+              { id: 'ash-slate', name: 'Попелястий сланець', hex: '#7A7671', priceDelta: 5000, filterCss: 'saturate(0.35) contrast(1.06) brightness(0.95)', tintOverlay: 'rgba(104, 100, 96, 0.24)', bgBase: '#E4E2DF', bgGlow: '#C7C3BD' },
+            ],
+            callouts: [
+              { x: 24, y: 49, title: 'Скошена фаска 45°', desc: 'Полегшує масивну стільницю товщиною 40 мм та створює чисту лінію горизонту.' },
+              { x: 34, y: 65, title: 'Канелюровані опори', desc: 'Вифрезерувані з цільного блоку каменю, просочені гідрофобним захистом від плям.' },
+              { x: 66, y: 48, title: 'Матове шліфування', desc: 'Відкриті природні пори травертину зберігають тактильну теплоту каменю.' },
+            ],
+          },
+          {
+            id: 'svitanok',
+            indexLabel: '04',
+            name: 'Торшер «Світанок»',
+            category: 'Освітлення',
+            description:
+              'Консольний світильник із матової алебастрової сфери та подвійного латунного стрижня на базальтовому циліндрі.',
+            basePrice: 38500,
+            dimensions: '42 × 68 × 178 см',
+            weight: '19 кг',
+            leadTime: 'Виготовлення 2–3 тижні',
+            image: '/src/assets/images/furniture_lamp_svitanok_1796919589479.jpg',
+            bgBase: '#EFE7DA',
+            bgGlow: '#E2D0B6',
+            roomGlow: 'rgba(218, 184, 125, 0.28)',
+            materials: [
+              { id: 'brushed-brass', name: 'Сатинована латунь · Базальт', priceDelta: 0 },
+              { id: 'patinated-bronze', name: 'Патинована бронза · Базальт', priceDelta: 4500 },
+              { id: 'blackened-steel', name: 'Чорнена сталь · Травертин', priceDelta: 3000 },
+            ],
+            colors: [
+              { id: 'warm-brass', name: 'Тепла латунь', hex: '#C6A36B', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EFE7DA', bgGlow: '#E2D0B6' },
+              { id: 'champagne', name: 'Світле шампанське', hex: '#DED2BD', priceDelta: 1200, filterCss: 'brightness(1.03) saturate(0.88)', tintOverlay: 'rgba(224, 210, 186, 0.14)', bgBase: '#F0EAE0', bgGlow: '#E3DACB' },
+              { id: 'aged-bronze', name: 'Старена бронза', hex: '#7C6449', priceDelta: 2200, filterCss: 'sepia(0.2) contrast(1.05) brightness(0.95)', tintOverlay: 'rgba(116, 90, 62, 0.22)', bgBase: '#EAE1D5', bgGlow: '#D2C2AE' },
+              { id: 'anthracite', name: 'Глибокий антрацит', hex: '#343230', priceDelta: 2500, filterCss: 'saturate(0.3) contrast(1.08) brightness(0.94)', tintOverlay: 'rgba(54, 50, 46, 0.24)', bgBase: '#E6E3DF', bgGlow: '#CBC6BF' },
+            ],
+            callouts: [
+              { x: 63, y: 29, title: 'Плафон із цільного алебастру', desc: 'Розсіює тепле світло 2700К із природним мармуровим малюнком мінералу.' },
+              { x: 43, y: 41, title: 'Консольна пара штанги', desc: 'Точений профіль із сенсорним димером плавного регулювання яскравості.' },
+              { x: 40, y: 81, title: 'Цоколь із чорного базальту', desc: 'Монолітна противага вагою 14 кг забезпечує бездоганну стійкість.' },
+            ],
+          },
+          {
+            id: 'trypillya',
+            indexLabel: '05',
+            name: 'Комод «Трипілля»',
+            category: 'Зберігання',
+            description:
+              'Архітектурний буфет із рифленими фасадами з темного горіха, потаємними ручками та бронзовою обв’язкою.',
+            basePrice: 89000,
+            dimensions: '210 × 48 × 82 см',
+            weight: '74 кг',
+            leadTime: 'Виготовлення 4–6 тижнів',
+            image: '/src/assets/images/furniture_credenza_trypillya_1796919590088.jpg',
+            bgBase: '#EAE3D8',
+            bgGlow: '#D3C5B2',
+            roomGlow: 'rgba(148, 118, 88, 0.24)',
+            materials: [
+              { id: 'fluted-walnut', name: 'Рифлений горіх · Бронза', priceDelta: 0 },
+              { id: 'smoked-oak', name: 'Копчений дуб · Латунь', priceDelta: -4000 },
+              { id: 'bog-oak', name: 'Морений дуб · Травертин', priceDelta: 15000 },
+            ],
+            colors: [
+              { id: 'dark-walnut', name: 'Глибокий горіх', hex: '#4D382B', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EAE3D8', bgGlow: '#D3C5B2' },
+              { id: 'honey-oak', name: 'Медовий дуб', hex: '#A57E56', priceDelta: 2000, filterCss: 'brightness(1.06) sepia(0.18) saturate(1.1)', tintOverlay: 'rgba(176, 132, 86, 0.2)', bgBase: '#EDE4D6', bgGlow: '#DBC9B0' },
+              { id: 'ash-taupe', name: 'Димчастий тауп', hex: '#867B70', priceDelta: 2500, filterCss: 'saturate(0.55) brightness(1.02)', tintOverlay: 'rgba(130, 118, 108, 0.2)', bgBase: '#E7E3DD', bgGlow: '#CCC5BC' },
+              { id: 'ebony', name: 'Чорне дерево', hex: '#282421', priceDelta: 4000, filterCss: 'contrast(1.08) brightness(0.92) saturate(0.6)', tintOverlay: 'rgba(38, 34, 30, 0.26)', bgBase: '#E4DFD9', bgGlow: '#C5BEB6' },
+            ],
+            callouts: [
+              { x: 41, y: 40, title: 'Інтегрований профіль ручок', desc: 'Литий латунний кант із ручним патинуванням та безшумними довідниками Blum.' },
+              { x: 56, y: 55, title: 'Ритмічне фрезерування', desc: 'Вертикальний рельєф фасаду з точним кроком 18 мм створює гру світлотіні.' },
+              { x: 24, y: 78, title: 'Точені опори', desc: 'Конічні латунні ніжки регулюються за висотою для ідеальної геометрії.' },
+            ],
+          },
+          {
+            id: 'step',
+            indexLabel: '06',
+            name: 'Кушетка «Степ»',
+            category: 'Відпочинок',
+            description:
+              'Лаконічний лежак із стьобаним матрацом із натуральної шкіри рослинного дублення на рамі з копченого дуба.',
+            basePrice: 96000,
+            dimensions: '198 × 86 × 44 см',
+            weight: '48 кг',
+            leadTime: 'Виготовлення 4–5 тижнів',
+            image: '/src/assets/images/furniture_daybed_step_1796919590330.jpg',
+            bgBase: '#EDE4D7',
+            bgGlow: '#DBCAAD',
+            roomGlow: 'rgba(182, 126, 78, 0.26)',
+            materials: [
+              { id: 'aniline-leather', name: 'Анілінова шкіра · Дуб', priceDelta: 0 },
+              { id: 'saddle-leather', name: 'Сідлова шкіра · Горіх', priceDelta: 14000 },
+              { id: 'suede-nubuck', name: 'Матовий нубук · Бронза', priceDelta: 11000 },
+            ],
+            colors: [
+              { id: 'cognac', name: 'Теплий коньяк', hex: '#9A542C', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EDE4D7', bgGlow: '#DBCAAD' },
+              { id: 'caramel', name: 'Світла карамель', hex: '#C2844F', priceDelta: 2000, filterCss: 'brightness(1.04) saturate(0.95)', tintOverlay: 'rgba(196, 134, 82, 0.16)', bgBase: '#EFE7DA', bgGlow: '#DFCEB4' },
+              { id: 'chestnut', name: 'Темний каштан', hex: '#5D3726', priceDelta: 3000, filterCss: 'contrast(1.06) brightness(0.92)', tintOverlay: 'rgba(84, 48, 32, 0.25)', bgBase: '#E9DFD4', bgGlow: '#CEBEB0' },
+              { id: 'charcoal-hide', name: 'Чорна шкіра', hex: '#2E2B29', priceDelta: 3500, filterCss: 'saturate(0.25) contrast(1.08) brightness(0.93)', tintOverlay: 'rgba(44, 40, 38, 0.28)', bgBase: '#E5E2DD', bgGlow: '#C7C2BB' },
+            ],
+            callouts: [
+              { x: 21, y: 50, title: 'Знімний валик на пасках', desc: 'Регульоване положення підголівника на прошитих вручну шкіряних ременях.' },
+              { x: 54, y: 60, title: 'Ручне квадратне стьобання', desc: 'Вощена лляна нитка та шкіра повної лицьової поверхні, що шляхетно старішає.' },
+              { x: 78, y: 74, title: 'Бронзова консоль опори', desc: 'Зварна рама з сатинованої бронзи інтегрована безпосередньо в дубову царгу.' },
+            ],
+          },
+          {
+            id: 'dnipro',
+            indexLabel: '07',
+            name: 'Стіл «Дніпро»',
+            category: 'Вітальня',
+            description:
+              'Скульптурний журнальний стіл із бронзового загартованого скла на двох монолітних опорах із рифленого алебастру.',
+            basePrice: 64000,
+            dimensions: '140 × 82 × 36 см',
+            weight: '52 кг',
+            leadTime: 'Виготовлення 3–4 тижні',
+            image: null,
+            svgType: 'dnipro-table',
+            bgBase: '#ECE6DC',
+            bgGlow: '#D8CEBF',
+            roomGlow: 'rgba(176, 152, 122, 0.24)',
+            materials: [
+              { id: 'smoked-alabaster', name: 'Димчасте скло · Алебастр', priceDelta: 0 },
+              { id: 'clear-travertine', name: 'Прозоре скло · Травертин', priceDelta: 5000 },
+              { id: 'bronze-basalt', name: 'Бронзове скло · Базальт', priceDelta: 9500 },
+            ],
+            colors: [
+              { id: 'bronze-smoke', name: 'Бронзовий дим', hex: '#8E735B', priceDelta: 0, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#ECE6DC', bgGlow: '#D8CEBF', glassColor: '#6D5440', stoneLight: '#EAE3D6', stoneDark: '#C6B8A4' },
+              { id: 'warm-amber', name: 'Теплий бурштин', hex: '#B48858', priceDelta: 2000, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#EFE8DB', bgGlow: '#E0D0B8', glassColor: '#9C6F41', stoneLight: '#EFE8DC', stoneDark: '#D1C1AA' },
+              { id: 'mist-grey', name: 'Туманний кварц', hex: '#84837E', priceDelta: 2500, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#E8E6E1', bgGlow: '#D1CEC7', glassColor: '#6E6F6B', stoneLight: '#E5E3DE', stoneDark: '#BFBCB4' },
+              { id: 'obsidian', name: 'Димчастий обсидіан', hex: '#3B3835', priceDelta: 4000, filterCss: 'none', tintOverlay: 'transparent', bgBase: '#E5E1DB', bgGlow: '#C9C3BA', glassColor: '#2E2B28', stoneLight: '#D8D2C8', stoneDark: '#9A9288' },
+            ],
+            callouts: [
+              { x: 48, y: 40, title: 'Загартоване скло 15 мм', desc: 'Алмазне полірування торця та делікатне тонування в масі без плівок.' },
+              { x: 31, y: 63, title: 'Латунне кільце фіксації', desc: 'Точена бронзова манжета з силіконовим демпфером для безшумної опори скла.' },
+              { x: 67, y: 68, title: 'Рифлена колона з алебастру', desc: 'Оброблена вручну кам’яна опора з природною напівпрозорістю шарів.' },
+            ],
+          },
+        ];
+
+        // Pure Logic Mirrors (Tested in storeLogic.test.ts)
+        function calculateConfiguredPrice(basePrice, materialDelta, colorDelta) {
+          return Math.max(0, Math.round(basePrice + materialDelta + colorDelta));
+        }
+
+        function formatUkrainianPrice(amount) {
+          const rounded = Math.round(amount);
+          const formatted = rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+          return `${formatted}\u00A0₴`;
+        }
+
+        function getShortestCarouselOffset(itemIndex, activeFloatIndex, totalItems) {
+          let diff = itemIndex - activeFloatIndex;
+          while (diff > totalItems / 2) diff -= totalItems;
+          while (diff < -totalItems / 2) diff += totalItems;
+          return diff;
+        }
+
+        function addOrIncrementCartItem(cart, newItem) {
+          const key = `${newItem.pieceId}__${newItem.materialId}__${newItem.colorId}`;
+          const existing = cart.find((item) => item.key === key);
+          if (existing) {
+            return cart.map((item) =>
+              item.key === key ? { ...item, quantity: item.quantity + 1 } : item
+            );
+          }
+          return [...cart, { ...newItem, key, quantity: 1 }];
+        }
+
+        function updateCartItemQuantity(cart, key, delta) {
+          return cart
+            .map((item) =>
+              item.key === key ? { ...item, quantity: item.quantity + delta } : item
+            )
+            .filter((item) => item.quantity > 0);
+        }
+
+        function calculateCartTotals(cart) {
+          return cart.reduce(
+            (acc, item) => ({
+              totalCount: acc.totalCount + item.quantity,
+              subtotal: acc.subtotal + item.unitPrice * item.quantity,
+            }),
+            { totalCount: 0, subtotal: 0 }
+          );
+        }
+
+        function validateCheckoutForm(input) {
+          const errors = {};
+          if (!input.name.trim() || input.name.trim().length < 2) {
+            errors.name = 'Вкажіть ім’я та прізвище (мінімум 2 символи).';
+          }
+          const digits = input.phone.replace(/\D/g, '');
+          if (digits.length < 9) {
+            errors.phone = 'Введіть коректний номер телефону.';
+          }
+          if (!input.city.trim() || input.city.trim().length < 2) {
+            errors.city = 'Вкажіть місто та адресу доставки.';
+          }
+          return {
+            valid: Object.keys(errors).length === 0,
+            errors,
+          };
+        }
+
+        // Application State
+        const STORAGE_FAVS = 'krona_favorites_v1';
+        const STORAGE_CART = 'krona_cart_v1';
+
+        const state = {
+          activeIndex: 0,
+          viewMode: 'studio', // 'studio' | 'interior' | 'details'
+          activeCalloutIndex: 0,
+          selections: Object.fromEntries(
+            PIECES.map((p) => [
+              p.id,
+              { materialId: p.materials[0].id, colorId: p.colors[0].id },
+            ])
+          ),
+          favorites: loadStorage(STORAGE_FAVS, []),
+          cart: loadStorage(STORAGE_CART, []),
+          openDrawer: null, // 'collection' | 'favorites' | 'cart' | 'atelier' | null
+          checkoutStep: 'cart', // 'cart' | 'form' | 'confirmed'
+          confirmedOrderId: '',
+          checkoutErrors: {},
+          checkoutValues: { name: '', phone: '', city: '', payment: 'при отриманні' },
+        };
+
+        // Spring physics state
+        const spring = {
+          pos: 0,
+          target: 0,
+          vel: 0,
+          parallaxX: 0,
+          parallaxY: 0,
+          targetParallaxX: 0,
+          targetParallaxY: 0,
+          panX: 0,
+          panY: 0,
+          targetPanX: 0,
+          targetPanY: 0,
+          displayedPrice: PIECES[0].basePrice,
+          targetPrice: PIECES[0].basePrice,
+        };
+
+        function loadStorage(key, fallback) {
+          try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch {
+            return fallback;
+          }
+        }
+
+        function saveStorage(key, value) {
+          try {
+            localStorage.setItem(key, JSON.stringify(value));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+
+        // DOM References
+        const els = {
+          atmosphereLight: document.getElementById('atmosphereLight'),
+          carouselViewport: document.getElementById('carouselViewport'),
+          carouselTrack: document.getElementById('carouselTrack'),
+          carouselDots: document.getElementById('carouselDots'),
+          prevBtn: document.getElementById('prevPieceBtn'),
+          nextBtn: document.getElementById('nextPieceBtn'),
+          pieceMetaLine: document.getElementById('pieceMetaLine'),
+          pieceTitle: document.getElementById('pieceTitle'),
+          pieceDesc: document.getElementById('pieceDesc'),
+          selectedMaterialLabel: document.getElementById('selectedMaterialLabel'),
+          materialOptions: document.getElementById('materialOptions'),
+          selectedColorLabel: document.getElementById('selectedColorLabel'),
+          colorOptions: document.getElementById('colorOptions'),
+          piecePrice: document.getElementById('piecePrice'),
+          pieceLeadTime: document.getElementById('pieceLeadTime'),
+          favoriteToggleBtn: document.getElementById('favoriteToggleBtn'),
+          favoriteBtnLabel: document.getElementById('favoriteBtnLabel'),
+          addToCartBtn: document.getElementById('addToCartBtn'),
+          cartOpenBtn: document.getElementById('cartOpenBtn'),
+          cartCountBadge: document.getElementById('cartCountBadge'),
+          navFavBtn: document.getElementById('navFavBtn'),
+          mobileFavBtn: document.getElementById('mobileFavBtn'),
+          mobileMenuBtn: document.getElementById('mobileMenuBtn'),
+          mobileNavSheet: document.getElementById('mobileNavSheet'),
+          brandResetBtn: document.getElementById('brandResetBtn'),
+          drawerBackdrop: document.getElementById('drawerBackdrop'),
+          collectionDrawer: document.getElementById('collectionDrawer'),
+          collectionGrid: document.getElementById('collectionGrid'),
+          favoritesDrawer: document.getElementById('favoritesDrawer'),
+          favoritesBody: document.getElementById('favoritesBody'),
+          cartDrawer: document.getElementById('cartDrawer'),
+          cartBody: document.getElementById('cartBody'),
+          cartFooter: document.getElementById('cartFooter'),
+          atelierDrawer: document.getElementById('atelierDrawer'),
+          toastContainer: document.getElementById('toastContainer'),
+        };
+
+        const cardNodes = [];
+
+        // Build bespoke architectural SVG for Piece 7 (Coffee Table «Дніпро»)
+        function buildDniproSvg(colorObj) {
+          const glass = colorObj?.glassColor || '#6D5440';
+          const stoneL = colorObj?.stoneLight || '#EAE3D6';
+          const stoneD = colorObj?.stoneDark || '#B9AA95';
+          return `
+            <svg viewBox="0 0 800 600" width="100%" height="100%" aria-hidden="true" style="display:block;">
+              <defs>
+                <radialGradient id="studioCyclorama" cx="50%" cy="42%" r="68%">
+                  <stop offset="0%" stop-color="#F3EDE3" />
+                  <stop offset="55%" stop-color="#E9E1D3" />
+                  <stop offset="100%" stop-color="#DCD2C1" />
+                </radialGradient>
+                <linearGradient id="studioFloor" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#E3DACB" stop-opacity="0.3" />
+                  <stop offset="100%" stop-color="#D2C6B4" stop-opacity="0.9" />
+                </linearGradient>
+                <filter id="stoneGrain" x="-5%" y="-5%" width="110%" height="110%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" result="noise" />
+                  <feColorMatrix type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.21  0 0 0 0 0.18  0 0 0 0.08 0" in="noise" result="coloredNoise" />
+                  <feComposite operator="in" in2="SourceGraphic" />
+                  <feBlend mode="multiply" in2="SourceGraphic" />
+                </filter>
+                <filter id="softBlur" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="12" />
+                </filter>
+                <radialGradient id="dniproShadow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#1C1917" stop-opacity="0.34" />
+                  <stop offset="52%" stop-color="#1C1917" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#1C1917" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="stoneCyl" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="${stoneD}" />
+                  <stop offset="20%" stop-color="${stoneL}" />
+                  <stop offset="48%" stop-color="${stoneD}" />
+                  <stop offset="76%" stop-color="${stoneL}" />
+                  <stop offset="100%" stop-color="#9E8F7B" />
+                </linearGradient>
+                <linearGradient id="brassRing" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5E472C" />
+                  <stop offset="32%" stop-color="#D1AF78" />
+                  <stop offset="68%" stop-color="#8A683B" />
+                  <stop offset="100%" stop-color="#4A3620" />
+                </linearGradient>
+                <linearGradient id="glassBody" x1="12%" y1="0%" x2="88%" y2="100%">
+                  <stop offset="0%" stop-color="${glass}" stop-opacity="0.52" />
+                  <stop offset="50%" stop-color="${glass}" stop-opacity="0.68" />
+                  <stop offset="100%" stop-color="${glass}" stop-opacity="0.82" />
+                </linearGradient>
+                <linearGradient id="glassBevelEdge" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3A2D22" stop-opacity="0.85" />
+                  <stop offset="35%" stop-color="#E6D8C5" stop-opacity="0.7" />
+                  <stop offset="68%" stop-color="${glass}" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#281F18" stop-opacity="0.9" />
+                </linearGradient>
+                <linearGradient id="glassSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#FFFDF9" stop-opacity="0.48" />
+                  <stop offset="32%" stop-color="#FFFDF9" stop-opacity="0.14" />
+                  <stop offset="100%" stop-color="#FFFDF9" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Warm Studio Cyclorama & Floor -->
+              <rect x="0" y="0" width="800" height="600" fill="url(#studioCyclorama)" />
+              <rect x="0" y="388" width="800" height="212" fill="url(#studioFloor)" />
+
+              <!-- Ambient & Contact Floor Shadows -->
+              <ellipse cx="412" cy="454" rx="255" ry="34" fill="url(#dniproShadow)" filter="url(#softBlur)" />
+              <ellipse cx="268" cy="444" rx="76" ry="16" fill="#1C1917" fill-opacity="0.24" filter="url(#softBlur)" />
+              <ellipse cx="534" cy="444" rx="76" ry="16" fill="#1C1917" fill-opacity="0.24" filter="url(#softBlur)" />
+
+              <!-- Left Fluted Alabaster Column -->
+              <g transform="translate(204, 280)">
+                <rect x="0" y="18" width="126" height="146" rx="14" fill="url(#stoneCyl)" filter="url(#stoneGrain)" />
+                <g stroke="#1C1917" stroke-opacity="0.13" stroke-width="2.2">
+                  <line x1="16" y1="22" x2="16" y2="160" />
+                  <line x1="32" y1="22" x2="32" y2="160" />
+                  <line x1="48" y1="22" x2="48" y2="160" />
+                  <line x1="64" y1="22" x2="64" y2="160" />
+                  <line x1="80" y1="22" x2="80" y2="160" />
+                  <line x1="96" y1="22" x2="96" y2="160" />
+                  <line x1="112" y1="22" x2="112" y2="160" />
+                </g>
+                <g stroke="#FFFDF9" stroke-opacity="0.28" stroke-width="1.2">
+                  <line x1="18" y1="22" x2="18" y2="160" />
+                  <line x1="34" y1="22" x2="34" y2="160" />
+                  <line x1="50" y1="22" x2="50" y2="160" />
+                  <line x1="66" y1="22" x2="66" y2="160" />
+                  <line x1="82" y1="22" x2="82" y2="160" />
+                </g>
+                <ellipse cx="63" cy="162" rx="63" ry="11" fill="${stoneD}" />
+                <rect x="8" y="4" width="110" height="15" rx="4" fill="url(#brassRing)" />
+                <ellipse cx="63" cy="4" rx="55" ry="9" fill="#C49F66" />
+              </g>
+
+              <!-- Right Fluted Alabaster Column -->
+              <g transform="translate(470, 280)">
+                <rect x="0" y="18" width="126" height="146" rx="14" fill="url(#stoneCyl)" filter="url(#stoneGrain)" />
+                <g stroke="#1C1917" stroke-opacity="0.13" stroke-width="2.2">
+                  <line x1="16" y1="22" x2="16" y2="160" />
+                  <line x1="32" y1="22" x2="32" y2="160" />
+                  <line x1="48" y1="22" x2="48" y2="160" />
+                  <line x1="64" y1="22" x2="64" y2="160" />
+                  <line x1="80" y1="22" x2="80" y2="160" />
+                  <line x1="96" y1="22" x2="96" y2="160" />
+                  <line x1="112" y1="22" x2="112" y2="160" />
+                </g>
+                <g stroke="#FFFDF9" stroke-opacity="0.28" stroke-width="1.2">
+                  <line x1="18" y1="22" x2="18" y2="160" />
+                  <line x1="34" y1="22" x2="34" y2="160" />
+                  <line x1="50" y1="22" x2="50" y2="160" />
+                  <line x1="66" y1="22" x2="66" y2="160" />
+                  <line x1="82" y1="22" x2="82" y2="160" />
+                </g>
+                <ellipse cx="63" cy="162" rx="63" ry="11" fill="${stoneD}" />
+                <rect x="8" y="4" width="110" height="15" rx="4" fill="url(#brassRing)" />
+                <ellipse cx="63" cy="4" rx="55" ry="9" fill="#C49F66" />
+              </g>
+
+              <!-- Smoked Glass Elliptical Tabletop (Bevel Thickness + Specular Highlight) -->
+              <ellipse cx="400" cy="276" rx="268" ry="82" fill="url(#glassBevelEdge)" />
+              <ellipse cx="400" cy="264" rx="268" ry="82" fill="url(#glassBody)" stroke="#FFFDF9" stroke-opacity="0.52" stroke-width="1.6" />
+              <path d="M 184 234 Q 338 192 548 220 Q 416 264 218 282 Z" fill="url(#glassSheen)" />
+              <ellipse cx="400" cy="264" rx="262" ry="77" fill="none" stroke="#1C1917" stroke-opacity="0.18" stroke-width="1" />
+            </svg>
+          `;
+        }
+
+        function getActivePiece() {
+          return PIECES[state.activeIndex];
+        }
+
+        function getSelectionForPiece(piece) {
+          const sel = state.selections[piece.id];
+          const material = piece.materials.find((m) => m.id === sel.materialId) || piece.materials[0];
+          const color = piece.colors.find((c) => c.id === sel.colorId) || piece.colors[0];
+          const price = calculateConfiguredPrice(piece.basePrice, material.priceDelta, color.priceDelta);
+          return { material, color, price };
+        }
+
+        // Build 3D Carousel Cards once
+        function initCarousel() {
+          els.carouselTrack.innerHTML = '';
+          els.carouselDots.innerHTML = '';
+
+          PIECES.forEach((piece, idx) => {
+            const card = document.createElement('div');
+            card.className = 'carousel-card';
+            card.dataset.index = String(idx);
+            card.dataset.mode = state.viewMode;
+            card.setAttribute('role', 'group');
+            card.setAttribute('aria-label', `${piece.indexLabel}. ${piece.name}`);
+
+            const stage = document.createElement('div');
+            stage.className = 'card-stage';
+
+            // Interior environment overlay
+            const interior = document.createElement('div');
+            interior.className = 'interior-backdrop';
+            interior.innerHTML = `
+              <div class="interior-wall"></div>
+              <div class="interior-light-shafts"></div>
+              <div class="interior-molding"></div>
+              <div class="interior-floor-line"></div>
+              <div class="interior-room-tint"></div>
+            `;
+
+            // Media layer
+            const mediaLayer = document.createElement('div');
+            mediaLayer.className = 'media-transform-layer';
+
+            if (piece.image) {
+              const img = document.createElement('img');
+              img.className = 'product-img';
+              img.src = piece.image;
+              img.alt = `${piece.name} — ${piece.category}`;
+              img.referrerPolicy = 'no-referrer';
+              img.loading = 'eager';
+
+              const fallback = document.createElement('div');
+              fallback.className = 'product-fallback';
+              fallback.innerHTML = `
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+                  <rect x="4" y="10" width="16" height="7" rx="2" />
+                  <path d="M6 17v3M18 17v3M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3" />
+                </svg>
+                <strong>${piece.name}</strong>
+              `;
+
+              img.addEventListener('error', () => {
+                img.style.display = 'none';
+                fallback.classList.add('is-visible');
+              });
+
+              mediaLayer.appendChild(img);
+              mediaLayer.appendChild(fallback);
+            } else {
+              const svgContainer = document.createElement('div');
+              svgContainer.className = 'product-svg-stage';
+              svgContainer.innerHTML = buildDniproSvg(piece.colors[0]);
+              mediaLayer.appendChild(svgContainer);
+            }
+
+            // Color tint layer
+            const tintOverlay = document.createElement('div');
+            tintOverlay.className = 'finish-tint-overlay';
+
+            // Details callout overlay
+            const detailsOverlay = document.createElement('div');
+            detailsOverlay.className = 'details-overlay';
+            detailsOverlay.innerHTML = `<div class="details-grid-lines"></div>`;
+
+            piece.callouts.forEach((pin, pinIdx) => {
+              const pinBtn = document.createElement('button');
+              pinBtn.type = 'button';
+              pinBtn.className = 'detail-pin';
+              pinBtn.style.left = `${pin.x}%`;
+              pinBtn.style.top = `${pin.y}%`;
+              pinBtn.textContent = String(pinIdx + 1);
+              pinBtn.setAttribute('aria-label', `Деталь ${pinIdx + 1}: ${pin.title}`);
+              pinBtn.setAttribute('aria-expanded', pinIdx === 0 ? 'true' : 'false');
+              pinBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                state.activeCalloutIndex = pinIdx;
+                updateDetailsOverlay(idx);
+              });
+              detailsOverlay.appendChild(pinBtn);
+            });
+
+            const calloutCard = document.createElement('div');
+            calloutCard.className = 'detail-callout-card';
+            calloutCard.innerHTML = `
+              <h3 class="detail-callout-title">${piece.callouts[0].title}</h3>
+              <p class="detail-callout-desc">${piece.callouts[0].desc}</p>
+            `;
+            detailsOverlay.appendChild(calloutCard);
+
+            const dimBar = document.createElement('div');
+            dimBar.className = 'details-dimensions-bar tabular';
+            dimBar.innerHTML = `
+              <span>${piece.dimensions}</span>
+              <span aria-hidden="true">·</span>
+              <span>${piece.weight}</span>
+            `;
+            detailsOverlay.appendChild(dimBar);
+
+            stage.appendChild(interior);
+            stage.appendChild(mediaLayer);
+            stage.appendChild(tintOverlay);
+            stage.appendChild(detailsOverlay);
+            card.appendChild(stage);
+
+            card.addEventListener('click', () => {
+              if (idx !== state.activeIndex) {
+                setActivePiece(idx);
+              }
+            });
+
+            els.carouselTrack.appendChild(card);
+            cardNodes.push({ card, mediaLayer, tintOverlay, detailsOverlay, calloutCard });
+
+            // Bottom index dots
+            const dotBtn = document.createElement('button');
+            dotBtn.type = 'button';
+            dotBtn.className = 'carousel-dot-btn tabular';
+            dotBtn.textContent = piece.indexLabel;
+            dotBtn.setAttribute('aria-label', `Перейти до ${piece.name}`);
+            dotBtn.addEventListener('click', () => setActivePiece(idx));
+            els.carouselDots.appendChild(dotBtn);
+          });
+        }
+
+        function updateDetailsOverlay(pieceIdx) {
+          const piece = PIECES[pieceIdx];
+          const node = cardNodes[pieceIdx];
+          if (!node) return;
+          const pins = node.detailsOverlay.querySelectorAll('.detail-pin');
+          pins.forEach((p, i) => {
+            p.setAttribute('aria-expanded', i === state.activeCalloutIndex ? 'true' : 'false');
+          });
+          const callout = piece.callouts[state.activeCalloutIndex] || piece.callouts[0];
+          node.calloutCard.querySelector('.detail-callout-title').textContent = callout.title;
+          node.calloutCard.querySelector('.detail-callout-desc').textContent = callout.desc;
+        }
+
+        function setActivePiece(newIndex) {
+          const total = PIECES.length;
+          const normalized = ((newIndex % total) + total) % total;
+          state.activeIndex = normalized;
+          state.activeCalloutIndex = 0;
+
+          // Shortest path spring target
+          const diff = getShortestCarouselOffset(normalized, spring.pos % total, total);
+          spring.target = spring.pos + diff;
+
+          updateDetailsOverlay(normalized);
+          renderUI();
+          scheduleTick();
+        }
+
+        function stepCarousel(delta) {
+          setActivePiece(state.activeIndex + delta);
+        }
+
+        function setViewMode(mode) {
+          state.viewMode = mode;
+          document.querySelectorAll('.mode-tab').forEach((tab) => {
+            tab.setAttribute('aria-selected', tab.dataset.mode === mode ? 'true' : 'false');
+          });
+          cardNodes.forEach(({ card }) => {
+            card.dataset.mode = mode;
+          });
+          if (mode !== 'details') {
+            spring.targetPanX = 0;
+            spring.targetPanY = 0;
+          }
+          scheduleTick();
+        }
+
+        function renderUI() {
+          const piece = getActivePiece();
+          const { material, color, price } = getSelectionForPiece(piece);
+
+          // Update dynamic background CSS variables
+          document.documentElement.style.setProperty('--bg-base', color.bgBase || piece.bgBase);
+          document.documentElement.style.setProperty('--bg-glow', color.bgGlow || piece.bgGlow);
+          document.documentElement.style.setProperty('--piece-room-glow', piece.roomGlow);
+
+          // Update card active visuals & material/color filters
+          cardNodes.forEach((node, idx) => {
+            const p = PIECES[idx];
+            const sel = getSelectionForPiece(p);
+            node.card.classList.toggle('is-center', idx === state.activeIndex);
+            node.card.dataset.mode = state.viewMode;
+
+            if (p.image) {
+              const img = node.mediaLayer.querySelector('.product-img');
+              if (img) img.style.filter = sel.color.filterCss;
+              node.tintOverlay.style.backgroundColor = sel.color.tintOverlay;
+              node.tintOverlay.style.opacity = sel.color.tintOverlay === 'transparent' ? '0' : '1';
+            } else if (p.svgType === 'dnipro-table') {
+              const svgContainer = node.mediaLayer.querySelector('.product-svg-stage');
+              if (svgContainer) svgContainer.innerHTML = buildDniproSvg(sel.color);
+            }
+          });
+
+          // Dots
+          const dotButtons = els.carouselDots.querySelectorAll('.carousel-dot-btn');
+          dotButtons.forEach((btn, idx) => {
+            btn.setAttribute('aria-current', idx === state.activeIndex ? 'true' : 'false');
+          });
+
+          // Metadata & Typography
+          els.pieceMetaLine.innerHTML = `
+            <span class="tabular">${piece.indexLabel} / 0${PIECES.length}</span>
+            <span aria-hidden="true">·</span>
+            <span>${piece.category}</span>
+            <span aria-hidden="true">·</span>
+            <span class="tabular">${piece.dimensions}</span>
+          `;
+          els.pieceTitle.textContent = piece.name;
+          els.pieceDesc.textContent = piece.description;
+          els.pieceLeadTime.textContent = piece.leadTime;
+
+          // Ensure initial & animated price always renders immediately
+          spring.targetPrice = price;
+          if (!els.piecePrice.textContent) {
+            spring.displayedPrice = price;
+            els.piecePrice.textContent = formatUkrainianPrice(price);
+          }
+          scheduleTick();
+
+          // Material options
+          els.selectedMaterialLabel.textContent =
+            material.priceDelta === 0
+              ? material.name
+              : `${material.name} (${material.priceDelta > 0 ? '+' : ''}${formatUkrainianPrice(material.priceDelta)})`;
+
+          els.materialOptions.innerHTML = '';
+          piece.materials.forEach((mat) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'material-btn';
+            btn.textContent = mat.name;
+            btn.setAttribute('aria-pressed', mat.id === material.id ? 'true' : 'false');
+            btn.addEventListener('click', () => {
+              state.selections[piece.id].materialId = mat.id;
+              renderUI();
+            });
+            els.materialOptions.appendChild(btn);
+          });
+
+          // Color options
+          els.selectedColorLabel.textContent =
+            color.priceDelta === 0
+              ? color.name
+              : `${color.name} (+${formatUkrainianPrice(color.priceDelta)})`;
+
+          els.colorOptions.innerHTML = '';
+          piece.colors.forEach((col) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'color-swatch-btn';
+            btn.setAttribute('aria-label', `Відтінок: ${col.name}`);
+            btn.setAttribute('title', col.name);
+            btn.setAttribute('aria-pressed', col.id === color.id ? 'true' : 'false');
+            btn.innerHTML = `<span class="color-swatch-fill" style="background-color:${col.hex};"></span>`;
+            btn.addEventListener('click', () => {
+              state.selections[piece.id].colorId = col.id;
+              renderUI();
+            });
+            els.colorOptions.appendChild(btn);
+          });
+
+          // Favorite button state
+          const isFav = isCurrentConfigFavorite();
+          els.favoriteToggleBtn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
+          els.favoriteBtnLabel.textContent = isFav ? 'У вибраному' : 'В обране';
+          const favIcon = els.favoriteToggleBtn.querySelector('svg');
+          if (favIcon) {
+            favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+          }
+
+          updateCounts();
+        }
+
+        function updateCounts() {
+          const { totalCount } = calculateCartTotals(state.cart);
+          els.cartCountBadge.textContent = `(${totalCount})`;
+
+          const favCount = state.favorites.length;
+          els.navFavBtn.textContent = favCount > 0 ? `Обране · ${favCount}` : 'Обране';
+          els.mobileFavBtn.textContent = favCount > 0 ? `Обране · ${favCount}` : 'Обране';
+        }
+
+        function currentConfigKey() {
+          const piece = getActivePiece();
+          const { material, color } = getSelectionForPiece(piece);
+          return `${piece.id}__${material.id}__${color.id}`;
+        }
+
+        function isCurrentConfigFavorite() {
+          const key = currentConfigKey();
+          return state.favorites.some((f) => f.key === key);
+        }
+
+        function toggleFavorite() {
+          const piece = getActivePiece();
+          const { material, color, price } = getSelectionForPiece(piece);
+          const key = `${piece.id}__${material.id}__${color.id}`;
+          const exists = state.favorites.some((f) => f.key === key);
+
+          if (exists) {
+            state.favorites = state.favorites.filter((f) => f.key !== key);
+            showToast(`Видалено з обраного: ${piece.name}`);
+          } else {
+            state.favorites = [
+              {
+                key,
+                pieceId: piece.id,
+                pieceName: piece.name,
+                materialId: material.id,
+                materialName: material.name,
+                colorId: color.id,
+                colorName: color.name,
+                colorHex: color.hex,
+                unitPrice: price,
+                image: piece.image,
+              },
+              ...state.favorites,
+            ];
+            showToast(`Додано в обране: ${piece.name}`);
+          }
+          saveStorage(STORAGE_FAVS, state.favorites);
+          renderUI();
+          if (state.openDrawer === 'favorites') renderFavoritesDrawer();
+        }
+
+        function addActiveToCart() {
+          const piece = getActivePiece();
+          const { material, color, price } = getSelectionForPiece(piece);
+          state.cart = addOrIncrementCartItem(state.cart, {
+            pieceId: piece.id,
+            pieceName: piece.name,
+            materialId: material.id,
+            materialName: material.name,
+            colorId: color.id,
+            colorName: color.name,
+            colorHex: color.hex,
+            unitPrice: price,
+            image: piece.image,
+          });
+          if (state.checkoutStep === 'confirmed') {
+            state.checkoutStep = 'cart';
+          }
+          saveStorage(STORAGE_CART, state.cart);
+          updateCounts();
+          showToast(`Додано до кошика: ${piece.name}`);
+        }
+
+        function showToast(message) {
+          const toast = document.createElement('div');
+          toast.className = 'toast';
+          toast.textContent = message;
+          els.toastContainer.appendChild(toast);
+          requestAnimationFrame(() => toast.classList.add('is-visible'));
+          setTimeout(() => {
+            toast.classList.remove('is-visible');
+            setTimeout(() => toast.remove(), 260);
+          }, 2600);
+        }
+
+        // Drawer Management
+        function openDrawer(name) {
+          closeMobileMenu();
+          state.openDrawer = name;
+          els.drawerBackdrop.classList.add('is-open');
+
+          const drawers = {
+            collection: els.collectionDrawer,
+            favorites: els.favoritesDrawer,
+            cart: els.cartDrawer,
+            atelier: els.atelierDrawer,
+          };
+
+          Object.entries(drawers).forEach(([key, el]) => {
+            if (key === name) {
+              el.hidden = false;
+              requestAnimationFrame(() => el.classList.add('is-open'));
+            } else {
+              el.classList.remove('is-open');
+              el.hidden = true;
+            }
+          });
+
+          if (name === 'collection') renderCollectionDrawer();
+          if (name === 'favorites') renderFavoritesDrawer();
+          if (name === 'cart') renderCartDrawer();
+        }
+
+        function closeDrawers() {
+          state.openDrawer = null;
+          els.drawerBackdrop.classList.remove('is-open');
+          [els.collectionDrawer, els.favoritesDrawer, els.cartDrawer, els.atelierDrawer].forEach((el) => {
+            el.classList.remove('is-open');
+            setTimeout(() => {
+              if (!el.classList.contains('is-open')) el.hidden = true;
+            }, 280);
+          });
+        }
+
+        function renderCollectionDrawer() {
+          els.collectionGrid.innerHTML = '';
+          PIECES.forEach((piece, idx) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = `collection-card ${idx === state.activeIndex ? 'is-current' : ''}`;
+            const mediaHtml = piece.image
+              ? `<img src="${piece.image}" alt="${piece.name}" referrerpolicy="no-referrer" />`
+              : buildDniproSvg(piece.colors[0]);
+
+            card.innerHTML = `
+              <div class="collection-card-media">${mediaHtml}</div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px;">
+                <span style="font-size:0.74rem; color:var(--ink-secondary);">${piece.indexLabel} · ${piece.category}</span>
+                <span class="tabular" style="font-size:0.84rem; font-weight:600; color:var(--ink-primary);">від ${formatUkrainianPrice(piece.basePrice)}</span>
+              </div>
+              <div style="font-family:var(--font-display); font-size:1.3rem; font-weight:600; color:var(--ink-primary);">${piece.name}</div>
+            `;
+            card.addEventListener('click', () => {
+              setActivePiece(idx);
+              closeDrawers();
+            });
+            els.collectionGrid.appendChild(card);
+          });
+        }
+
+        function renderFavoritesDrawer() {
+          if (state.favorites.length === 0) {
+            els.favoritesBody.innerHTML = `
+              <div class="empty-state">
+                <h3 class="empty-state-title">Список обраного порожній</h3>
+                <p class="empty-state-desc">Зберігайте вподобані предмети та їхні індивідуальні поєднання матеріалів, щоб повернутися до них пізніше.</p>
+                <button type="button" class="add-cart-btn" id="emptyFavContinueBtn">Повернутися до галереї</button>
+              </div>
+            `;
+            document.getElementById('emptyFavContinueBtn')?.addEventListener('click', closeDrawers);
+            return;
+          }
+
+          els.favoritesBody.innerHTML = '';
+          state.favorites.forEach((fav) => {
+            const piece = PIECES.find((p) => p.id === fav.pieceId);
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            const thumbHtml = fav.image
+              ? `<img src="${fav.image}" alt="${fav.pieceName}" referrerpolicy="no-referrer" />`
+              : buildDniproSvg(piece?.colors[0]);
+
+            row.innerHTML = `
+              <div class="item-thumb">${thumbHtml}</div>
+              <div>
+                <div class="item-info-top">
+                  <h3 class="item-name">${fav.pieceName}</h3>
+                  <span class="tabular" style="font-weight:600; font-size:0.9rem;">${formatUkrainianPrice(fav.unitPrice)}</span>
+                </div>
+                <div class="item-variant">
+                  <span class="variant-dot" style="background:${fav.colorHex};"></span>
+                  <span>${fav.materialName} · ${fav.colorName}</span>
+                </div>
+                <div class="item-controls">
+                  <button type="button" class="text-action-btn" data-fav-view="${fav.key}">Переглянути</button>
+                  <div style="display:flex; gap:12px; align-items:center;">
+                    <button type="button" class="text-action-btn" data-fav-cart="${fav.key}">До кошика</button>
+                    <button type="button" class="text-action-btn" data-fav-remove="${fav.key}">Видалити</button>
+                  </div>
+                </div>
+              </div>
+            `;
+
+            row.querySelector('[data-fav-view]')?.addEventListener('click', () => {
+              const idx = PIECES.findIndex((p) => p.id === fav.pieceId);
+              if (idx >= 0) {
+                state.selections[fav.pieceId] = { materialId: fav.materialId, colorId: fav.colorId };
+                setActivePiece(idx);
+                closeDrawers();
+              }
+            });
+
+            row.querySelector('[data-fav-cart]')?.addEventListener('click', () => {
+              state.cart = addOrIncrementCartItem(state.cart, fav);
+              saveStorage(STORAGE_CART, state.cart);
+              updateCounts();
+              showToast(`Додано до кошика: ${fav.pieceName}`);
+            });
+
+            row.querySelector('[data-fav-remove]')?.addEventListener('click', () => {
+              state.favorites = state.favorites.filter((item) => item.key !== fav.key);
+              saveStorage(STORAGE_FAVS, state.favorites);
+              renderUI();
+              renderFavoritesDrawer();
+            });
+
+            els.favoritesBody.appendChild(row);
+          });
+        }
+
+        function renderCartDrawer() {
+          if (state.checkoutStep === 'confirmed') {
+            els.cartBody.innerHTML = `
+              <div class="order-receipt">
+                <div style="font-size:0.78rem; color:var(--accent-hover); font-weight:600; margin-bottom:6px;">Замовлення оформлено</div>
+                <h3 style="margin:0 0 8px; font-family:var(--font-display); font-size:1.7rem;">Замовлення ${state.confirmedOrderId} підтверджено</h3>
+                <p style="margin:0 0 14px; font-size:0.86rem; line-height:1.55; color:var(--ink-secondary);">
+                  Дякуємо, ${escapeHtml(state.checkoutValues.name)}. Менеджер ательє КРОНА зв’яжеться з вами за номером ${escapeHtml(state.checkoutValues.phone)} для узгодження зразків та дати доставки у м. ${escapeHtml(state.checkoutValues.city)}.
+                </p>
+                <button type="button" class="add-cart-btn" id="newOrderBtn" style="width:100%;">Повернутися до галереї</button>
+              </div>
+            `;
+            els.cartFooter.innerHTML = '';
+            document.getElementById('newOrderBtn')?.addEventListener('click', () => {
+              state.checkoutStep = 'cart';
+              closeDrawers();
+            });
+            return;
+          }
+
+          if (state.cart.length === 0) {
+            els.cartBody.innerHTML = `
+              <div class="empty-state">
+                <h3 class="empty-state-title">Ваш кошик порожній</h3>
+                <p class="empty-state-desc">Оберіть архітектурні меблі в галереї, налаштуйте матеріали й відтінки та додайте конфігурацію до замовлення.</p>
+                <button type="button" class="add-cart-btn" id="emptyCartExploreBtn">Обрати вироби</button>
+              </div>
+            `;
+            els.cartFooter.innerHTML = '';
+            document.getElementById('emptyCartExploreBtn')?.addEventListener('click', closeDrawers);
+            return;
+          }
+
+          els.cartBody.innerHTML = '';
+          state.cart.forEach((item) => {
+            const piece = PIECES.find((p) => p.id === item.pieceId);
+            const row = document.createElement('div');
+            row.className = 'item-row';
+            const thumbHtml = item.image
+              ? `<img src="${item.image}" alt="${item.pieceName}" referrerpolicy="no-referrer" />`
+              : buildDniproSvg(piece?.colors[0]);
+
+            row.innerHTML = `
+              <div class="item-thumb">${thumbHtml}</div>
+              <div>
+                <div class="item-info-top">
+                  <h3 class="item-name">${item.pieceName}</h3>
+                  <span class="tabular" style="font-weight:600; font-size:0.9rem;">${formatUkrainianPrice(item.unitPrice * item.quantity)}</span>
+                </div>
+                <div class="item-variant">
+                  <span class="variant-dot" style="background:${item.colorHex};"></span>
+                  <span>${item.materialName} · ${item.colorName}</span>
+                </div>
+                <div class="item-controls">
+                  <div class="qty-stepper" aria-label="Кількість: ${item.pieceName}">
+                    <button type="button" class="qty-btn" data-qty-minus="${item.key}" aria-label="Зменшити кількість">−</button>
+                    <span class="qty-val tabular">${item.quantity}</span>
+                    <button type="button" class="qty-btn" data-qty-plus="${item.key}" aria-label="Збільшити кількість">+</button>
+                  </div>
+                  <button type="button" class="text-action-btn" data-cart-remove="${item.key}">Видалити</button>
+                </div>
+              </div>
+            `;
+
+            row.querySelector('[data-qty-minus]')?.addEventListener('click', () => {
+              state.cart = updateCartItemQuantity(state.cart, item.key, -1);
+              saveStorage(STORAGE_CART, state.cart);
+              updateCounts();
+              renderCartDrawer();
+            });
+
+            row.querySelector('[data-qty-plus]')?.addEventListener('click', () => {
+              state.cart = updateCartItemQuantity(state.cart, item.key, 1);
+              saveStorage(STORAGE_CART, state.cart);
+              updateCounts();
+              renderCartDrawer();
+            });
+
+            row.querySelector('[data-cart-remove]')?.addEventListener('click', () => {
+              state.cart = state.cart.filter((c) => c.key !== item.key);
+              saveStorage(STORAGE_CART, state.cart);
+              updateCounts();
+              renderCartDrawer();
+            });
+
+            els.cartBody.appendChild(row);
+          });
+
+          if (state.checkoutStep === 'form') {
+            const formWrap = document.createElement('form');
+            formWrap.className = 'checkout-form';
+            formWrap.noValidate = true;
+            formWrap.innerHTML = `
+              <div style="font-family:var(--font-display); font-size:1.35rem; font-weight:600;">Контактні дані</div>
+              <div class="field-group">
+                <label class="field-label" for="chkName">Ім’я та прізвище</label>
+                <input class="field-input" id="chkName" type="text" placeholder="Олена Коваленко" value="${escapeAttr(state.checkoutValues.name)}" />
+                ${state.checkoutErrors.name ? `<span class="field-error">${state.checkoutErrors.name}</span>` : ''}
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="chkPhone">Телефон</label>
+                <input class="field-input" id="chkPhone" type="tel" placeholder="+380 67 555 12 34" value="${escapeAttr(state.checkoutValues.phone)}" />
+                ${state.checkoutErrors.phone ? `<span class="field-error">${state.checkoutErrors.phone}</span>` : ''}
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="chkCity">Місто та адреса доставки</label>
+                <input class="field-input" id="chkCity" type="text" placeholder="Київ, вул. Рейтарська, 19" value="${escapeAttr(state.checkoutValues.city)}" />
+                ${state.checkoutErrors.city ? `<span class="field-error">${state.checkoutErrors.city}</span>` : ''}
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="chkPayment">Спосіб оплати</label>
+                <select class="field-input" id="chkPayment">
+                  <option value="при отриманні" ${state.checkoutValues.payment === 'при отриманні' ? 'selected' : ''}>Оплата при отриманні (після огляду)</option>
+                  <option value="безготівковий рахунок" ${state.checkoutValues.payment === 'безготівковий рахунок' ? 'selected' : ''}>Безготівковий рахунок для фіз. та юр. осіб</option>
+                </select>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:4px;">
+                <button type="button" class="fav-btn" id="backToCartBtn" style="flex:1; justify-content:center;">Назад</button>
+                <button type="submit" class="add-cart-btn" style="flex:1.6;">Підтвердити замовлення</button>
+              </div>
+            `;
+
+            formWrap.addEventListener('submit', (e) => {
+              e.preventDefault();
+              state.checkoutValues = {
+                name: document.getElementById('chkName').value,
+                phone: document.getElementById('chkPhone').value,
+                city: document.getElementById('chkCity').value,
+                payment: document.getElementById('chkPayment').value,
+              };
+              const res = validateCheckoutForm(state.checkoutValues);
+              state.checkoutErrors = res.errors;
+              if (!res.valid) {
+                renderCartDrawer();
+                return;
+              }
+              state.confirmedOrderId = `№КР-${Math.floor(1000 + Math.random() * 9000)}`;
+              state.cart = [];
+              saveStorage(STORAGE_CART, state.cart);
+              state.checkoutStep = 'confirmed';
+              updateCounts();
+              renderCartDrawer();
+            });
+
+            formWrap.querySelector('#backToCartBtn')?.addEventListener('click', () => {
+              state.checkoutStep = 'cart';
+              state.checkoutErrors = {};
+              renderCartDrawer();
+            });
+
+            els.cartBody.appendChild(formWrap);
+          }
+
+          const { totalCount, subtotal } = calculateCartTotals(state.cart);
+          els.cartFooter.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
+              <span style="font-size:0.86rem; color:var(--ink-secondary);">Разом (${totalCount} од.)</span>
+              <span class="tabular" style="font-family:var(--font-display); font-size:1.7rem; font-weight:600;">${formatUkrainianPrice(subtotal)}</span>
+            </div>
+            <div style="font-size:0.76rem; color:var(--ink-secondary); margin-bottom:12px;">
+              Безкоштовна дбайлива доставка та професійне збирання по Україні.
+            </div>
+            ${
+              state.checkoutStep === 'cart'
+                ? `<button type="button" class="add-cart-btn" id="proceedCheckoutBtn" style="width:100%;">Оформити замовлення</button>`
+                : ''
+            }
+          `;
+
+          document.getElementById('proceedCheckoutBtn')?.addEventListener('click', () => {
+            state.checkoutStep = 'form';
+            renderCartDrawer();
+          });
+        }
+
+        function escapeHtml(str) {
+          return String(str).replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;',
+          })[ch]);
+        }
+
+        function escapeAttr(str) {
+          return escapeHtml(str || '');
+        }
+
+        function closeMobileMenu() {
+          els.mobileNavSheet.classList.remove('is-open');
+          els.mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        let rafHandle = null;
+
+        function scheduleTick() {
+          if (rafHandle === null) {
+            rafHandle = requestAnimationFrame(tickAnimation);
+          }
+        }
+
+        // 60 FPS Spring Physics & 3D Transform Loop
+        function tickAnimation() {
+          rafHandle = null;
+          const total = PIECES.length;
+
+          // Spring integrator for 3D carousel position
+          const posDiff = spring.target - spring.pos;
+          const force = posDiff * 0.088;
+          spring.vel = (spring.vel + force) * 0.78;
+          spring.pos += spring.vel;
+
+          // Smooth pointer parallax spring
+          const pxDiff = spring.targetParallaxX - spring.parallaxX;
+          const pyDiff = spring.targetParallaxY - spring.parallaxY;
+          spring.parallaxX += pxDiff * 0.1;
+          spring.parallaxY += pyDiff * 0.1;
+
+          // Smooth pan spring in Details mode
+          const panXDiff = spring.targetPanX - spring.panX;
+          const panYDiff = spring.targetPanY - spring.panY;
+          spring.panX += panXDiff * 0.12;
+          spring.panY += panYDiff * 0.12;
+
+          // Smooth price roll
+          const priceDiff = spring.targetPrice - spring.displayedPrice;
+          if (Math.abs(priceDiff) > 4) {
+            spring.displayedPrice += priceDiff * 0.22;
+            els.piecePrice.textContent = formatUkrainianPrice(spring.displayedPrice);
+          } else if (spring.displayedPrice !== spring.targetPrice) {
+            spring.displayedPrice = spring.targetPrice;
+            els.piecePrice.textContent = formatUkrainianPrice(spring.targetPrice);
+          }
+
+          // Update atmosphere light parallax
+          els.atmosphereLight.style.transform = `translate3d(calc(-50% + ${spring.parallaxX * 28}px), calc(-58% + ${spring.parallaxY * 22}px), 0)`;
+
+          const viewportWidth = els.carouselViewport.clientWidth || 1200;
+          const isMobile = viewportWidth < 760;
+          const xSpacing = isMobile ? viewportWidth * 0.72 : Math.min(viewportWidth * 0.36, 460);
+
+          // Position all 7 furniture cards in 3D space
+          cardNodes.forEach((node, idx) => {
+            const offset = getShortestCarouselOffset(idx, spring.pos, total);
+            const absOffset = Math.abs(offset);
+
+            const translateX = offset * xSpacing;
+            const translateZ = -absOffset * (isMobile ? 160 : 210);
+            const rotateY = Math.max(-44, Math.min(44, -offset * 22));
+            const scale = Math.max(0.58, 1 - absOffset * 0.17);
+            const opacity = absOffset > 2.35 ? 0 : Math.max(0, 1 - absOffset * 0.34);
+
+            const tiltX = absOffset < 0.3 ? -spring.parallaxY * 3.2 : 0;
+            const tiltY = absOffset < 0.3 ? spring.parallaxX * 4.2 : 0;
+
+            node.card.style.transform = `translate3d(${translateX.toFixed(2)}px, 0px, ${translateZ.toFixed(2)}px) rotateY(${(rotateY + tiltY).toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+            node.card.style.opacity = opacity.toFixed(3);
+            node.card.style.zIndex = String(Math.round(100 - absOffset * 20));
+            node.card.style.pointerEvents = absOffset > 1.75 ? 'none' : 'auto';
+
+            // Details mode zoom + micro-pan on active card
+            if (idx === state.activeIndex && state.viewMode === 'details') {
+              node.mediaLayer.style.transform = `translate3d(${spring.panX.toFixed(1)}px, ${spring.panY.toFixed(1)}px, 0) scale(1.32)`;
+            } else {
+              node.mediaLayer.style.transform = 'translate3d(0, 0, 0) scale(1)';
+            }
+          });
+
+          const stillMoving =
+            Math.abs(posDiff) > 0.0008 ||
+            Math.abs(spring.vel) > 0.0008 ||
+            Math.abs(pxDiff) > 0.002 ||
+            Math.abs(pyDiff) > 0.002 ||
+            Math.abs(panXDiff) > 0.1 ||
+            Math.abs(panYDiff) > 0.1 ||
+            Math.abs(priceDiff) > 1;
+
+          if (stillMoving) {
+            scheduleTick();
+          } else {
+            spring.pos = spring.target;
+            spring.vel = 0;
+          }
+        }
+
+        // Event Listeners: Pointer Drag / Swipe + Parallax + Keyboard + Nav
+        function initEvents() {
+          els.prevBtn.addEventListener('click', () => stepCarousel(-1));
+          els.nextBtn.addEventListener('click', () => stepCarousel(1));
+
+          document.querySelectorAll('.mode-tab').forEach((tab) => {
+            tab.addEventListener('click', () => setViewMode(tab.dataset.mode));
+          });
+
+          els.favoriteToggleBtn.addEventListener('click', toggleFavorite);
+          els.addToCartBtn.addEventListener('click', addActiveToCart);
+          els.cartOpenBtn.addEventListener('click', () => openDrawer('cart'));
+
+          document.querySelectorAll('[data-nav]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = btn.dataset.nav;
+              if (target === 'gallery') {
+                closeDrawers();
+                closeMobileMenu();
+              } else {
+                openDrawer(target);
+              }
+            });
+          });
+
+          els.brandResetBtn.addEventListener('click', () => {
+            closeDrawers();
+            closeMobileMenu();
+            setActivePiece(0);
+            setViewMode('studio');
+          });
+
+          els.mobileMenuBtn.addEventListener('click', () => {
+            const expanded = els.mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+            els.mobileMenuBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+            els.mobileNavSheet.classList.toggle('is-open', !expanded);
+          });
+
+          document.querySelectorAll('[data-close-drawer]').forEach((btn) => {
+            btn.addEventListener('click', closeDrawers);
+          });
+          els.drawerBackdrop.addEventListener('click', closeDrawers);
+
+          // Keyboard navigation
+          window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              closeDrawers();
+              closeMobileMenu();
+              return;
+            }
+            if (state.openDrawer) return;
+            if (e.key === 'ArrowLeft') stepCarousel(-1);
+            if (e.key === 'ArrowRight') stepCarousel(1);
+          });
+
+          // Pointer parallax & Details pan
+          window.addEventListener('pointermove', (e) => {
+            const nx = (e.clientX / window.innerWidth) * 2 - 1;
+            const ny = (e.clientY / window.innerHeight) * 2 - 1;
+            spring.targetParallaxX = nx;
+            spring.targetParallaxY = ny;
+
+            if (state.viewMode === 'details') {
+              spring.targetPanX = -nx * 36;
+              spring.targetPanY = -ny * 26;
+            }
+            scheduleTick();
+          });
+
+          window.addEventListener('resize', scheduleTick);
+
+          // Horizontal drag / swipe on carousel viewport
+          let dragStartX = 0;
+          let isDragging = false;
+          let draggedDist = 0;
+
+          els.carouselViewport.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button')) return;
+            isDragging = true;
+            dragStartX = e.clientX;
+            draggedDist = 0;
+          });
+
+          window.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            draggedDist = e.clientX - dragStartX;
+          });
+
+          window.addEventListener('pointerup', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (draggedDist < -48) {
+              stepCarousel(1);
+            } else if (draggedDist > 48) {
+              stepCarousel(-1);
+            }
+          });
+        }
+
+        // Boot
+        initCarousel();
+        initEvents();
+        renderUI();
+        scheduleTick();
+      })();
+    </script>
+  </body>
+</html>

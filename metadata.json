@@ -1,0 +1,6 @@
+{
+  "name": "КРОНА — Галерея авторських меблів",
+  "description": "Інтерактивна 3D-галерея преміальних архітектурних меблів з налаштуванням матеріалів, відтінків та режимів перегляду.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
